@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Baran Grid — Cyclon Lubricants Load Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-soft: rgba(37, 99, 235, 0.1);
+      --ok: #16a34a;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12);
+    }
+    html.dark {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #273549;
+      --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.18);
+      --shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    html[dir="rtl"] body {
+      font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+    .truck-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .truck-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .prod-list { display: flex; flex-direction: column; gap: 8px; }
+    .prod-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .prod-info { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .prod-info strong { display: block; font-size: 12.5px; line-height: 1.2; }
+    .prod-info small { display: block; font-size: 11px; color: var(--muted); }
+    .color-dot { width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0; }
+    .stepper { display: flex; align-items: center; gap: 4px; }
+    .stepper button {
+      width: 28px; height: 28px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-weight: 700; cursor: pointer;
+    }
+    .stepper input {
+      width: 46px; height: 28px; text-align: center; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 12px; font-weight: 600;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .kpi .label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .kpi .val { font-size: 20px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .meter-track {
+      height: 9px; border-radius: 999px; background: var(--border); overflow: hidden; margin-top: 8px;
+      display: flex;
+    }
+    .meter-fill { height: 100%; border-radius: 999px; background: var(--primary); transition: width 0.25s ease, background 0.25s ease; }
+    .meter-fill.ok { background: var(--ok); }
+    .meter-fill.warn { background: var(--warn); }
+    .meter-fill.danger { background: var(--danger); }
+    .tab-btn {
+      flex: 1; padding: 6px 8px; border-radius: 10px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .tab-btn.active {
+      background: var(--primary-soft); color: var(--primary); border-color: var(--primary);
+    }
+    .slot-grid { display: grid; gap: 10px; }
+    .deck-frame {
+      position: relative;
+      border: 2px solid var(--border);
+      border-left-width: 5px;
+      border-right-width: 5px;
+      border-radius: 16px;
+      padding: 14px;
+      background:
+        linear-gradient(90deg, rgba(148,163,184,0.08) 1px, transparent 1px) 0 0 / 28px 28px,
+        linear-gradient(rgba(148,163,184,0.08) 1px, transparent 1px) 0 0 / 28px 28px,
+        var(--surface-2);
+    }
+    .deck-ends {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 10px;
+      padding: 0 2px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .deck-end-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .slot-card {
+      position: relative;
+      border-radius: 12px;
+      padding: 10px;
+      border: 1.5px dashed var(--border);
+      background: var(--surface);
+      min-height: 104px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .slot-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -10px rgba(15,23,42,0.28); }
+    .slot-card.filled { border-style: solid; border-color: rgba(37, 99, 235, 0.45); background: var(--surface); }
+    .slot-card.tier2-slot { border-style: solid; border-color: rgba(16, 185, 129, 0.65); background: rgba(16, 185, 129, 0.06); }
+    .slot-card.extra-slot { border-style: dashed; border-color: var(--danger); background: rgba(220, 38, 38, 0.08); }
+    .slot-card.drag-over { outline: 2px solid var(--primary); transform: scale(1.03); }
+    .slot-meta { font-size: 10px; color: var(--muted); font-weight: 600; }
+    .slot-remove-btn {
+      border: none;
+      background: rgba(220, 38, 38, 0.12);
+      color: var(--danger);
+      font-size: 10px;
+      font-weight: 800;
+      border-radius: 6px;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+    .slot-remove-btn:hover { background: var(--danger); color: #fff; }
+    .deck-bar-wrap {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .tier-stack { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+    .tier-col { min-width: 108px; display: flex; flex-direction: column-reverse; gap: 6px; }
+    .tier-box {
+      border-radius: 10px; padding: 8px; color: #fff; font-size: 11px; font-weight: 700;
+      text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .loose-bay {
+      margin-top: 12px; padding: 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .loose-bay-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+    .loose-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .loose-chip { color: #fff; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .pill.ok { color: var(--ok); border-color: rgba(22, 163, 74, 0.35); background: rgba(22, 163, 74, 0.1); }
+    .pill.warn { color: var(--warn); border-color: rgba(217, 119, 6, 0.35); background: rgba(217, 119, 6, 0.12); }
+    .pill.danger { color: var(--danger); border-color: rgba(220, 38, 38, 0.35); background: rgba(220, 38, 38, 0.12); }
+    .btn {
+      padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 440px; background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 18px; padding: 20px; box-shadow: var(--shadow);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
+      .panel, .kpi { box-shadow: none; border-color: #cbd5e1; }
+      #printSignoff { display: grid !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="max-w-7xl mx-auto p-3 sm:p-5 space-y-4">
+    <!-- Top Header -->
+    <header class="panel flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white font-extrabold flex items-center justify-center text-sm shadow">
+          BG
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="appTitle" class="text-base sm:text-lg font-extrabold tracking-tight">Baran Grid</h1>
+            <span id="statusPill" class="pill ok">Ready to Load</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap no-print">
+        <select id="langSelect" class="btn">
+          <option value="en">EN</option>
+          <option value="ku">کوردی (KU)</option>
+          <option value="ar">العربية (AR)</option>
+        </select>
+        <button id="themeBtn" type="button" class="btn">Dark Mode</button>
+        <button id="exportPdfBtn" type="button" class="btn">Print / PDF</button>
+        <button id="clearAllBtn" type="button" class="btn danger">Clear Load</button>
+      </div>
+    </header>
+
+    <!-- Error / Status Banner -->
+    <div id="errorBanner" class="hidden panel border-red-500/50 bg-red-500/10 text-red-600 dark:text-red-300 text-xs sm:text-sm font-semibold"></div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Left Controls -->
+      <aside class="lg:col-span-4 space-y-4 no-print">
+        <section class="panel">
+          <div class="section-title">
+            <span id="secTruck">1. Select Vehicle</span>
+            <span id="deckAreaLabel" class="text-[11px] font-semibold text-blue-600"></span>
+          </div>
+          <div id="truckList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2"></div>
+        </section>
+
+        <section class="panel">
+          <div class="flex gap-1.5 mb-3">
+            <button id="tabPalletsBtn" type="button" class="tab-btn active">
+              <span id="secPallets">Pallets</span>
+              <span id="badgePallets" class="px-1.5 py-0.2 rounded-full bg-blue-600/15 text-blue-600 text-[10px] tabular-nums">0</span>
+            </button>
+            <button id="tabLooseBtn" type="button" class="tab-btn">
+              <span id="secLoose">Loose</span>
+              <span id="badgeLoose" class="px-1.5 py-0.2 rounded-full bg-slate-500/15 text-[var(--muted)] text-[10px] tabular-nums">0</span>
+            </button>
+            <button id="tabCartonBtn" type="button" class="tab-btn">
+              <span id="secCartonShort">Cartons</span>
+              <span id="badgeCarton" class="px-1.5 py-0.2 rounded-full bg-emerald-600/15 text-emerald-600 text-[10px] tabular-nums">0</span>
+            </button>
+          </div>
+
+          <div id="panelPallets">
+            <div class="section-title text-xs text-[var(--muted)]">
+              <span>115 × 115 cm · 2-tier aware</span>
+            </div>
+            <div id="palletList" class="prod-list"></div>
+          </div>
+
+          <div id="panelLoose" class="hidden">
+            <div class="section-title text-xs text-[var(--muted)]">
+              <span>Single / Loose Units</span>
+              <span id="densityTag" class="text-[11px] font-semibold text-blue-600 tabular-nums">0.87 kg/L</span>
+            </div>
+            <div id="looseUnitList" class="prod-list"></div>
+          </div>
+
+          <div id="panelCarton" class="hidden">
+            <div id="secCarton" class="text-xs font-bold text-[var(--muted)] mb-2">Carton Builder (1L ×12 · 4L ×4 · 5L ×4)</div>
+            <div id="cartonBuilderList" class="prod-list"></div>
+          </div>
+        </section>
+
+        <section class="panel space-y-3">
+          <div class="section-title mb-0">
+            <span id="secSettings">4. Weight, Stacking &amp; Density</span>
+          </div>
+
+          <label class="flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer">
+            <span id="stackToggleLabel">Allow 2nd-floor / double-stacked pallets</span>
+            <input id="stackToggle" type="checkbox" checked class="w-4 h-4 accent-emerald-600" />
+          </label>
+
+          <label class="flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer">
+            <span id="tareLabel">Include pallet tare weight (+25 kg/pallet)</span>
+            <input id="tareToggle" type="checkbox" checked class="w-4 h-4 accent-blue-600" />
+          </label>
+
+          <div>
+            <label id="densityLabel" class="block text-xs font-semibold text-[var(--muted)] mb-1">Oil Specific Gravity (kg/L)</label>
+            <select id="densitySelect" class="w-full btn text-left">
+              <option value="0.87">Motor Oil — 0.87 kg/L</option>
+              <option value="0.90">Gear Oil — 0.90 kg/L</option>
+              <option value="1.00">Coolant / Water — 1.00 kg/L</option>
+            </select>
+          </div>
+
+          <div class="pt-2 border-t border-[var(--border)] space-y-2">
+            <div class="flex gap-2">
+              <input id="presetNameInput" type="text" placeholder="Preset name..." class="flex-1 btn text-left" />
+              <button id="savePresetBtn" type="button" class="btn primary">Save</button>
+            </div>
+            <div id="presetList" class="space-y-1.5"></div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Right Visualizer & Manifest -->
+      <main class="lg:col-span-8 space-y-4">
+        <!-- KPIs -->
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div id="kpiWeightLabel" class="label">Total Cargo Weight</div>
+            <div id="kpiWeightVal" class="val">0 kg</div>
+            <div id="kpiWeightSub" class="sub">of 0 kg max</div>
+            <div class="meter-track"><div id="weightMeter" class="meter-fill" style="width:0%"></div></div>
+          </div>
+          <div class="kpi">
+            <div id="kpiAreaLabel" class="label">Deck &amp; Tier Capacity</div>
+            <div id="kpiAreaVal" class="val">0.00 m²</div>
+            <div id="kpiAreaSub" class="sub">0 / 0 floor spots</div>
+            <div class="meter-track"><div id="areaMeter" class="meter-fill" style="width:0%"></div></div>
+          </div>
+          <div class="kpi">
+            <div id="kpiVolumeLabel" class="label">Total Volume</div>
+            <div id="kpiVolumeVal" class="val">0 L</div>
+            <div id="kpiVolumeSub" class="sub">0 pallets placed</div>
+            <div class="meter-track"><div id="volMeter" class="meter-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- Axle Balance & Trip Splitter -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <section class="panel">
+            <div class="section-title mb-2">
+              <span id="axleTitle">Front / Rear Axle Balance</span>
+              <span id="axleBadge" class="pill ok">Balanced</span>
+            </div>
+            <div class="flex justify-between text-xs text-[var(--muted)] mb-1">
+              <span id="frontShareText">Front / Cab: 50%</span>
+              <span id="rearShareText">Rear / Axle: 50%</span>
+            </div>
+            <div class="meter-track">
+              <div id="axleMeter" class="meter-fill" style="width:50%"></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="section-title mb-2">
+              <span id="splitTitle">Multi-Truck Trip Splitter</span>
+            </div>
+            <div id="splitterText" class="text-xs text-[var(--muted)] leading-relaxed">
+              Current load fits in 1 vehicle.
+            </div>
+          </section>
+        </div>
+
+        <!-- Deck Visualizer -->
+        <section class="panel">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="vizTitle" class="text-sm font-bold">Truck Deck Visualizer</h2>
+              <span id="eqStrip" class="text-xs text-[var(--muted)]"></span>
+            </div>
+            <div class="flex items-center gap-1.5 no-print">
+              <button id="viewGridBtn" type="button" class="btn primary">Slot Grid</button>
+              <button id="viewTierBtn" type="button" class="btn">Tier Stack</button>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap gap-3 text-[11px] text-[var(--muted)] mb-3">
+            <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></i><span id="legFilled">Tier 1 (Floor)</span></span>
+            <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-sm border border-emerald-500 bg-emerald-500/20 inline-block"></i><span id="legTier2">Tier 2 (2nd Floor)</span></span>
+            <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-sm border border-dashed border-slate-400 inline-block"></i><span id="legEmpty">Empty Slot</span></span>
+            <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-sm border border-dashed border-red-500 bg-red-500/15 inline-block"></i><span id="legExtra">Approved Extra</span></span>
+          </div>
+
+          <div id="extraBanner" class="hidden mb-3 p-3 rounded-xl border border-red-500/40 bg-red-500/10 text-xs font-semibold text-red-600 dark:text-red-300"></div>
+          <div id="deckFrame" class="deck-frame">
+            <div class="deck-ends">
+              <span class="deck-end-tag">CAB / FRONT</span>
+              <span id="deckDimsBadge" class="text-[11px] font-semibold text-[var(--muted)] tabular-nums"></span>
+              <span class="deck-end-tag">REAR DOORS · AXLE</span>
+            </div>
+            <div id="slotGridContainer" class="slot-grid"></div>
+            <div id="slotInspector" class="mt-3 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[11px] text-[var(--muted)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
+              <span id="inspectorText">Tip: Hover or click a pallet slot to inspect stack headroom, or click + on any SKU to load.</span>
+              <span id="remainingPayloadText" class="font-bold text-[var(--text)]"></span>
+            </div>
+            <div class="deck-bar-wrap">
+              <span id="slotFillLabel" class="tabular-nums">0 / 0 slots</span>
+              <div class="meter-track flex-1 mt-0"><div id="slotFillMeter" class="meter-fill" style="width:0%"></div></div>
+            </div>
+          </div>
+          <div id="tierStackContainer" class="tier-stack hidden"></div>
+          <div id="looseBayContainer"></div>
+        </section>
+
+        <!-- Cargo Manifest -->
+        <section class="panel">
+          <div class="section-title">
+            <span id="manifestTitle">Cargo Manifest</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse tabular-nums">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted)] text-left">
+                  <th id="thItem" class="py-2 pr-2">Item</th>
+                  <th id="thType" class="py-2 pr-2">Type</th>
+                  <th id="thQty" class="py-2 pr-2">Qty</th>
+                  <th id="thVol" class="py-2 pr-2">Volume</th>
+                  <th id="thWeight" class="py-2">Weight</th>
+                </tr>
+              </thead>
+              <tbody id="summaryBody"></tbody>
+            </table>
+          </div>
+          <div id="printSignoff" class="hidden grid-cols-3 gap-6 mt-8 pt-4 border-t border-slate-300 text-xs">
+            <div><div class="font-bold mb-6">Warehouse Loader</div><div class="border-t border-slate-400 pt-1">Signature &amp; Time</div></div>
+            <div><div class="font-bold mb-6">Quality / Seal Check</div><div class="border-t border-slate-400 pt-1">Seal # / Signature</div></div>
+            <div><div class="font-bold mb-6">Driver Handover</div><div class="border-t border-slate-400 pt-1">Name &amp; Plate #</div></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Override Modal -->
+  <div id="limitModal" class="modal-backdrop">
+    <div class="modal-card space-y-3">
+      <h3 id="limitModalTitle" class="text-base font-extrabold">Capacity Limit Reached</h3>
+      <p id="limitModalDesc" class="text-xs text-[var(--muted)] leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="limitModalCancel" type="button" class="btn">Cancel</button>
+        <button id="limitModalApprove" type="button" class="btn primary">Approve Extra Load</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PALLET_CM = 115;
+    const PALLET_AREA_CM2 = PALLET_CM * PALLET_CM;
+    const PALLET_TARE_KG = 25;
+
+    const TRUCKS = [
+      { id: 'kia', name: 'Kia Bongo K2400', lengthCm: 281, widthCm: 163, heightCm: 180, maxKg: 1400 },
+      { id: 'canter', name: 'Mitsubishi Canter', lengthCm: 435, widthCm: 185, heightCm: 205, maxKg: 3500 },
+      { id: 'atego', name: 'Mercedes-Benz Atego', lengthCm: 728, widthCm: 248, heightCm: 240, maxKg: 12000 },
+      { id: 'heavy', name: 'Standard Heavy Truck', lengthCm: 1360, widthCm: 248, heightCm: 270, maxKg: 24000 }
+    ];
+
+    const PRODUCTS = [
+      { id: '208L', name: '208L Drum Pallet', unitLiters: 208, perPallet: 4, heightCm: 118, stackable: true, color: '#2563eb' },
+      { id: '20L',  name: '20L Pail Pallet',  unitLiters: 20,  perPallet: 60, heightCm: 125, stackable: true, color: '#0ea5e9' },
+      { id: '5L',   name: '5L Jug Pallet',   unitLiters: 5,   perPallet: 120, heightCm: 120, stackable: true, color: '#10b981' },
+      { id: '4L',   name: '4L Jug Pallet',   unitLiters: 4,   perPallet: 144, heightCm: 115, stackable: true, color: '#f59e0b' },
+      { id: '1L',   name: '1L Bottle Pallet',unitLiters: 1,   perPallet: 360, heightCm: 110, stackable: true, color: '#8b5cf6' }
+    ];
+
+    const PACKAGING_SPECS = {
+      '208L': { cartonUnits: 1, unitAreaCm2: 2600 },
+      '20L':  { cartonUnits: 1, unitAreaCm2: 900 },
+      '5L':   { cartonUnits: 4, unitAreaCm2: 1400 },
+      '4L':   { cartonUnits: 4, unitAreaCm2: 1200 },
+      '1L':   { cartonUnits: 12, unitAreaCm2: 1100 }
+    };
+
+    const LOOSE_UNITS = [
+      { id: '208L', name: '208L Drum', liters: 208, color: '#2563eb' },
+      { id: '20L',  name: '20L Pail',  liters: 20,  color: '#0ea5e9' },
+      { id: '5L',   name: '5L Jug',    liters: 5,   color: '#10b981' },
+      { id: '4L',   name: '4L Jug',    liters: 4,   color: '#f59e0b' },
+      { id: '1L',   name: '1L Bottle', liters: 1,   color: '#8b5cf6' }
+    ];
+
+    const I18N = {
+      en: {
+        title: 'Baran Grid',
+        secTruck: '1. Select Vehicle',
+        secPallets: 'Pallets',
+        secLoose: 'Loose',
+        secCarton: 'Carton Builder (1L ×12 · 4L ×4 · 5L ×4)',
+        secSettings: '4. Weight, Stacking & Density',
+        stackToggleLabel: 'Allow 2nd-floor / double-stacked pallets',
+        tareLabel: 'Include pallet tare weight (+25 kg/pallet)',
+        densityLabel: 'Oil Specific Gravity (kg/L)',
+        kpiWeight: 'Total Cargo Weight',
+        kpiArea: 'Deck & Tier Capacity',
+        kpiVolume: 'Total Volume',
+        axleTitle: 'Front / Rear Axle Balance',
+        splitTitle: 'Multi-Truck Trip Splitter',
+        vizTitle: 'Truck Deck Visualizer',
+        manifestTitle: 'Cargo Manifest',
+        clear: 'Clear Load',
+        pdf: 'Print / PDF',
+        thItem: 'Item', thType: 'Type', thQty: 'Qty', thVol: 'Volume', thWeight: 'Weight'
+      },
+      ku: {
+        title: 'باران گرید',
+        secTruck: '١. هەڵبژاردنی ئۆتۆمبێل',
+        secPallets: 'پاڵێتەکان',
+        secLoose: 'تاک',
+        secCarton: 'دروستکەری کارتۆن (١ل ×١٢ · ٤ل ×٤ · ٥ل ×٤)',
+        secSettings: '٤. ڕێکخستنی کێش، چین و چڕی',
+        stackToggleLabel: 'ڕێگەدان بە نهۆمی دووەم / پاڵێتی دوو قات',
+        tareLabel: 'هەژمارکردنی کێشی پاڵێت (+٢٥ کگم/پاڵێت)',
+        densityLabel: 'چڕی ڕۆن (کگم/لیتر)',
+        kpiWeight: 'کۆی کێشی بار',
+        kpiArea: 'توانای سندوق و چین',
+        kpiVolume: 'کۆی قەبارە',
+        axleTitle: 'هاوسەنگی تەوەری پێشەوە و دواوە',
+        splitTitle: 'دابەشکردنی گەشت بەسەر چەند ئۆتۆمبێلدا',
+        vizTitle: 'نیشاندەری سندوقی ئۆتۆمبێل',
+        manifestTitle: 'لیستی بار (مانیفێست)',
+        clear: 'پاککردنەوە',
+        pdf: 'چاپکردن / PDF',
+        thItem: 'بابەت', thType: 'جۆر', thQty: 'بڕ', thVol: 'قەبارە', thWeight: 'کێش'
+      },
+      ar: {
+        title: 'باران جريد',
+        secTruck: '١. اختيار المركبة',
+        secPallets: 'الطبليات',
+        secLoose: 'مفرد',
+        secCarton: 'منشئ الكراتين (١ل ×١٢ · ٤ل ×٤ · ٥ل ×٤)',
+        secSettings: '٤. إعدادات الوزن والطبقات والكثافة',
+        stackToggleLabel: 'السماح بالطبقة الثانية / تكديس الطبليات',
+        tareLabel: 'احتساب وزن الطبلية الفارغة (+٢٥ كجم)',
+        densityLabel: 'الكثافة النوعية للزيت (كجم/لتر)',
+        kpiWeight: 'إجمالي وزن الحمولة',
+        kpiArea: 'سعة الأرضية والطبقات',
+        kpiVolume: 'إجمالي الحجم',
+        axleTitle: 'توازن المحور الأمامي والخلفي',
+        splitTitle: 'تقسيم الرحلة على عدة شاحنات',
+        vizTitle: 'عارض أرضية الشاحنة',
+        manifestTitle: 'بيان الحمولة',
+        clear: 'مسح الكل',
+        pdf: 'طباعة / PDF',
+        thItem: 'الصنف', thType: 'النوع', thQty: 'الكمية', thVol: 'الحجم', thWeight: 'الوزن'
+      }
+    };
+
+    const state = {
+      truckId: 'heavy',
+      viewMode: 'grid',
+      cargoTab: 'pallets',
+      lang: 'en',
+      dark: false,
+      allowDoubleStack: true,
+      includeTare: true,
+      density: 0.87,
+      presets: JSON.parse(localStorage.getItem('baranGridPresets') || '[]'),
+      palletQty: { '208L': 0, '20L': 0, '5L': 0, '4L': 0, '1L': 0 },
+      looseQty:  { '208L': 0, '20L': 0, '5L': 0, '4L': 0, '1L': 0 },
+      cartonQty: { '5L': 0, '4L': 0, '1L': 0 },
+      pendingOverride: null
+    };
+
+    function getTruck() {
+      return TRUCKS.find(t => t.id === state.truckId) || TRUCKS[0];
+    }
+
+    function getGrid(truck) {
+      const cols = Math.max(1, Math.floor(truck.lengthCm / PALLET_CM));
+      const rows = Math.max(1, Math.floor(truck.widthCm / PALLET_CM));
+      const slots = cols * rows;
+      const maxTiers = state.allowDoubleStack && truck.heightCm >= 210 ? 2 : 1;
+      const totalCapacitySlots = slots * maxTiers;
+      const deckAreaCm2 = truck.lengthCm * truck.widthCm;
+      return { cols, rows, slots, maxTiers, totalCapacitySlots, deckAreaCm2 };
+    }
+
+    function getPalletWeight(prod) {
+      const liters = prod.unitLiters * prod.perPallet;
+      const tare = state.includeTare ? PALLET_TARE_KG : 0;
+      return Math.round(liters * state.density + tare);
+    }
+
+    function getLooseTotals(overrideLoose, overrideCartons) {
+      const src = overrideLoose || state.looseQty;
+      const cartons = overrideCartons || state.cartonQty;
+      let units = 0, liters = 0, weight = 0, areaCm2 = 0;
+      for (const u of LOOSE_UNITS) {
+        const looseQ = Math.max(0, Math.floor(Number(src[u.id]) || 0));
+        const spec = PACKAGING_SPECS[u.id];
+        const cartonUnits = (spec && spec.cartonUnits > 1)
+          ? Math.max(0, Math.floor(Number(cartons[u.id]) || 0)) * spec.cartonUnits
+          : 0;
+        const q = looseQ + cartonUnits;
+        if (!q) continue;
+        units += q;
+        liters += q * u.liters;
+        weight += q * u.liters * state.density;
+        areaCm2 += q * (spec.unitAreaCm2 / spec.cartonUnits);
+      }
+      return { units, liters, weight: Math.round(weight), areaCm2 };
+    }
+
+    function computePlan(overridePallets, overrideLoose, overrideCartons) {
+      const truck = getTruck();
+      const grid = getGrid(truck);
+      const palletsSrc = overridePallets || state.palletQty;
+      const loose = getLooseTotals(overrideLoose, overrideCartons);
+
+      const items = [];
+      let palletCount = 0;
+      let palletWeight = 0;
+      let palletLiters = 0;
+
+      for (const p of PRODUCTS) {
+        const q = Math.max(0, Math.floor(Number(palletsSrc[p.id]) || 0));
+        for (let i = 0; i < q; i++) {
+          palletCount++;
+          palletWeight += getPalletWeight(p);
+          palletLiters += p.unitLiters * p.perPallet;
+          items.push({ ...p, index: i + 1 });
+        }
+      }
+
+      const totalWeight = palletWeight + loose.weight;
+      const totalLiters = palletLiters + loose.liters;
+
+      const floorPallets = Math.min(palletCount, grid.slots);
+      const tier2Pallets = Math.max(0, Math.min(palletCount - grid.slots, grid.slots * (grid.maxTiers - 1)));
+      const extraPallets = Math.max(0, palletCount - grid.totalCapacitySlots);
+
+      const usedAreaCm2 = floorPallets * PALLET_AREA_CM2 + loose.areaCm2;
+      const effectiveCapacityCm2 = grid.deckAreaCm2 * grid.maxTiers;
+      const totalVolumeFootprintCm2 = palletCount * PALLET_AREA_CM2 + loose.areaCm2;
+
+      const tier1Slots = items.slice(0, grid.slots);
+      const tier2Slots = grid.maxTiers > 1 ? items.slice(grid.slots, grid.totalCapacitySlots) : [];
+      const extraSlots = items.slice(grid.maxTiers > 1 ? grid.totalCapacitySlots : grid.slots);
+
+      let heightOverflow = false;
+      for (let i = 0; i < tier2Slots.length; i++) {
+        const baseH = tier1Slots[i]?.heightCm || 120;
+        const topH = tier2Slots[i].heightCm || 120;
+        if (baseH + topH > truck.heightCm) {
+          heightOverflow = true;
+          break;
+        }
+      }
+
+      const reasons = [];
+      if (extraSlots.length > 0 || (!state.allowDoubleStack && palletCount > grid.slots)) {
+        const modeNote = grid.maxTiers > 1
+          ? `exceeds ${grid.totalCapacitySlots} total 2-tier spots (${grid.slots} floor × ${grid.maxTiers} tiers)`
+          : `exceeds ${grid.slots} floor spots (truck height ${truck.heightCm} cm does not allow 2nd tier)`;
+        reasons.push(`Pallet count (${palletCount}) ${modeNote}.`);
+      }
+      if (heightOverflow) {
+        reasons.push(`Stacked pallet height exceeds ${truck.name} interior height (${truck.heightCm} cm).`);
+      }
+      if (totalWeight > truck.maxKg) {
+        reasons.push(`Weight (${totalWeight.toLocaleString()} kg) exceeds ${truck.name} max payload (${truck.maxKg.toLocaleString()} kg).`);
+      }
+
+      return {
+        truck, grid, loose, palletCount, palletWeight,
+        floorPallets, tier2Pallets, extraPallets,
+        totalWeight, totalLiters, usedAreaCm2, effectiveCapacityCm2, totalVolumeFootprintCm2,
+        tier1Slots, tier2Slots, extraSlots,
+        fits: reasons.length === 0,
+        reason: reasons.join(' ')
+      };
+    }
+
+    function showWarning(title, desc, override) {
+      state.pendingOverride = override;
+      document.getElementById('limitModalTitle').textContent = title;
+      document.getElementById('limitModalDesc').textContent = desc;
+      document.getElementById('limitModal').classList.add('open');
+    }
+
+    function hideWarning() {
+      state.pendingOverride = null;
+      document.getElementById('limitModal').classList.remove('open');
+    }
+
+    function trySetPalletQty(prodId, nextQty) {
+      nextQty = Math.max(0, Math.floor(Number(nextQty) || 0));
+      const trial = { ...state.palletQty, [prodId]: nextQty };
+      const plan = computePlan(trial, state.looseQty, state.cartonQty);
+      if (!plan.fits && nextQty > (state.palletQty[prodId] || 0)) {
+        showWarning('Capacity Limit Reached', plan.reason + ' Approve as an extra load?', { kind: 'pallet', id: prodId, qty: nextQty });
+        return false;
+      }
+      state.palletQty[prodId] = nextQty;
+      renderAll();
+      return true;
+    }
+
+    function trySetLooseQty(unitId, nextQty) {
+      nextQty = Math.max(0, Math.floor(Number(nextQty) || 0));
+      const trial = { ...state.looseQty, [unitId]: nextQty };
+      const plan = computePlan(state.palletQty, trial, state.cartonQty);
+      if (!plan.fits && nextQty > (state.looseQty[unitId] || 0)) {
+        showWarning('Capacity Limit Reached', plan.reason + ' Approve as an extra load?', { kind: 'loose', id: unitId, qty: nextQty });
+        return false;
+      }
+      state.looseQty[unitId] = nextQty;
+      renderAll();
+      return true;
+    }
+
+    function trySetCartonQty(prodId, nextQty) {
+      nextQty = Math.max(0, Math.floor(Number(nextQty) || 0));
+      const trial = { ...state.cartonQty, [prodId]: nextQty };
+      const plan = computePlan(state.palletQty, state.looseQty, trial);
+      if (!plan.fits && nextQty > (state.cartonQty[prodId] || 0)) {
+        showWarning('Carton Limit Reached', plan.reason + ' Approve extra cartons?', { kind: 'carton', id: prodId, qty: nextQty });
+        return false;
+      }
+      state.cartonQty[prodId] = nextQty;
+      renderAll();
+      return true;
+    }
+
+    function applyLanguageUI() {
+      const t = I18N[state.lang] || I18N.en;
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = (state.lang === 'ku' || state.lang === 'ar') ? 'rtl' : 'ltr';
+      document.getElementById('appTitle').textContent = t.title;
+      document.getElementById('secTruck').textContent = t.secTruck;
+      document.getElementById('secPallets').textContent = t.secPallets;
+      document.getElementById('secLoose').textContent = t.secLoose;
+      document.getElementById('secCarton').textContent = t.secCarton;
+      document.getElementById('secSettings').textContent = t.secSettings;
+      document.getElementById('stackToggleLabel').textContent = t.stackToggleLabel;
+      document.getElementById('tareLabel').textContent = t.tareLabel;
+      document.getElementById('densityLabel').textContent = t.densityLabel;
+      document.getElementById('kpiWeightLabel').textContent = t.kpiWeight;
+      document.getElementById('kpiAreaLabel').textContent = t.kpiArea;
+      document.getElementById('kpiVolumeLabel').textContent = t.kpiVolume;
+      document.getElementById('axleTitle').textContent = t.axleTitle;
+      document.getElementById('splitTitle').textContent = t.splitTitle;
+      document.getElementById('vizTitle').textContent = t.vizTitle;
+      document.getElementById('manifestTitle').textContent = t.manifestTitle;
+      document.getElementById('clearAllBtn').textContent = t.clear;
+      document.getElementById('exportPdfBtn').textContent = t.pdf;
+      document.getElementById('thItem').textContent = t.thItem;
+      document.getElementById('thType').textContent = t.thType;
+      document.getElementById('thQty').textContent = t.thQty;
+      document.getElementById('thVol').textContent = t.thVol;
+      document.getElementById('thWeight').textContent = t.thWeight;
+    }
+
+    function renderControls() {
+      const truckList = document.getElementById('truckList');
+      truckList.innerHTML = '';
+      for (const tr of TRUCKS) {
+        const g = getGrid(tr);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'truck-btn' + (tr.id === state.truckId ? ' active' : '');
+        const tierInfo = g.maxTiers > 1 ? `${g.slots}×${g.maxTiers}=${g.totalCapacitySlots} spots` : `${g.slots} spots`;
+        btn.innerHTML = `
+          <span class="font-bold text-xs">${tr.name}</span>
+          <span class="text-[11px] text-[var(--muted)]">${(tr.lengthCm/100).toFixed(2)}×${(tr.widthCm/100).toFixed(2)}×${(tr.heightCm/100).toFixed(2)}m · ${tierInfo} · ${tr.maxKg.toLocaleString()} kg</span>
+        `;
+        btn.addEventListener('click', () => { state.truckId = tr.id; renderAll(); });
+        truckList.appendChild(btn);
+      }
+
+      const palletEl = document.getElementById('palletList');
+      palletEl.innerHTML = '';
+      for (const p of PRODUCTS) {
+        const q = state.palletQty[p.id] || 0;
+        const row = document.createElement('div');
+        row.className = 'prod-row';
+        row.innerHTML = `
+          <div class="prod-info">
+            <span class="color-dot" style="background:${p.color}"></span>
+            <div><strong>${p.name}</strong><small>${getPalletWeight(p)} kg · ${p.heightCm} cm H</small></div>
+          </div>
+          <div class="stepper">
+            <button type="button" data-act="minus">-</button>
+            <input type="number" min="0" value="${q}" />
+            <button type="button" data-act="plus">+</button>
+          </div>
+        `;
+        row.querySelector('[data-act="minus"]').addEventListener('click', () => trySetPalletQty(p.id, q - 1));
+        row.querySelector('[data-act="plus"]').addEventListener('click', () => trySetPalletQty(p.id, q + 1));
+        row.querySelector('input').addEventListener('change', (e) => trySetPalletQty(p.id, e.target.value));
+        palletEl.appendChild(row);
+      }
+
+      const looseEl = document.getElementById('looseUnitList');
+      looseEl.innerHTML = '';
+      for (const u of LOOSE_UNITS) {
+        const q = state.looseQty[u.id] || 0;
+        const row = document.createElement('div');
+        row.className = 'prod-row';
+        row.innerHTML = `
+          <div class="prod-info">
+            <span class="color-dot" style="background:${u.color}"></span>
+            <div><strong>${u.name}</strong><small>${(u.liters * state.density).toFixed(1)} kg</small></div>
+          </div>
+          <div class="stepper">
+            <button type="button" data-act="minus">-</button>
+            <input type="number" min="0" value="${q}" />
+            <button type="button" data-act="plus">+</button>
+          </div>
+        `;
+        row.querySelector('[data-act="minus"]').addEventListener('click', () => trySetLooseQty(u.id, q - 1));
+        row.querySelector('[data-act="plus"]').addEventListener('click', () => trySetLooseQty(u.id, q + 1));
+        row.querySelector('input').addEventListener('change', (e) => trySetLooseQty(u.id, e.target.value));
+        looseEl.appendChild(row);
+      }
+
+      const cartonEl = document.getElementById('cartonBuilderList');
+      cartonEl.innerHTML = '';
+      for (const p of PRODUCTS.filter(x => PACKAGING_SPECS[x.id].cartonUnits > 1)) {
+        const perCtn = PACKAGING_SPECS[p.id].cartonUnits;
+        const q = state.cartonQty[p.id] || 0;
+        const row = document.createElement('div');
+        row.className = 'prod-row';
+        row.innerHTML = `
+          <div class="prod-info">
+            <span class="color-dot" style="background:${p.color}"></span>
+            <div><strong>${p.id} Carton</strong><small>${perCtn}× ${p.unitLiters}L = ${perCtn * p.unitLiters}L</small></div>
+          </div>
+          <div class="stepper">
+            <button type="button" data-act="minus">-</button>
+            <input type="number" min="0" value="${q}" />
+            <button type="button" data-act="plus">+</button>
+          </div>
+        `;
+        row.querySelector('[data-act="minus"]').addEventListener('click', () => trySetCartonQty(p.id, q - 1));
+        row.querySelector('[data-act="plus"]').addEventListener('click', () => trySetCartonQty(p.id, q + 1));
+        row.querySelector('input').addEventListener('change', (e) => trySetCartonQty(p.id, e.target.value));
+        cartonEl.appendChild(row);
+      }
+
+      const presetList = document.getElementById('presetList');
+      presetList.innerHTML = '';
+      state.presets.forEach((pr, idx) => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between text-xs p-2 rounded-lg bg-[var(--surface-2)] border border-[var(--border)]';
+        div.innerHTML = `<button type="button" class="font-semibold text-left flex-1">${pr.name}</button><button type="button" class="text-red-500 font-bold px-2">×</button>`;
+        div.children[0].addEventListener('click', () => {
+          state.truckId = pr.truckId;
+          state.palletQty = { ...pr.palletQty };
+          state.looseQty = { ...pr.looseQty };
+          state.cartonQty = { ...pr.cartonQty };
+          renderAll();
+        });
+        div.children[1].addEventListener('click', () => {
+          state.presets.splice(idx, 1);
+          localStorage.setItem('baranGridPresets', JSON.stringify(state.presets));
+          renderAll();
+        });
+        presetList.appendChild(div);
+      });
+    }
+
+    function renderAll() {
+      applyLanguageUI();
+      const plan = computePlan();
+      const { truck, grid } = plan;
+
+      document.getElementById('densityTag').textContent = `${state.density.toFixed(2)} kg/L`;
+      document.getElementById('deckAreaLabel').textContent = `${(grid.deckAreaCm2 / 10000).toFixed(2)} m² · ${grid.maxTiers}T`;
+
+      const errBanner = document.getElementById('errorBanner');
+      const statusPill = document.getElementById('statusPill');
+      if (!plan.fits) {
+        errBanner.textContent = plan.reason;
+        errBanner.classList.remove('hidden');
+        statusPill.className = 'pill danger';
+        statusPill.textContent = 'Over Limit';
+      } else if (plan.extraSlots.length) {
+        errBanner.classList.add('hidden');
+        statusPill.className = 'pill warn';
+        statusPill.textContent = 'Extra Approved';
+      } else {
+        errBanner.classList.add('hidden');
+        statusPill.className = 'pill ok';
+        statusPill.textContent = 'Ready to Load';
+      }
+
+      const wRatio = plan.totalWeight / truck.maxKg;
+      const wPct = Math.min(100, wRatio * 100);
+      const slotPct = Math.min(100, (plan.palletCount / Math.max(1, grid.totalCapacitySlots)) * 100);
+      const remKg = truck.maxKg - plan.totalWeight;
+      const remSlots = Math.max(0, grid.totalCapacitySlots - plan.palletCount);
+
+      const weightMeter = document.getElementById('weightMeter');
+      weightMeter.style.width = `${wPct}%`;
+      weightMeter.className = 'meter-fill ' + (wRatio > 1 ? 'danger' : wRatio > 0.85 ? 'warn' : 'ok');
+
+      const areaMeter = document.getElementById('areaMeter');
+      areaMeter.style.width = `${slotPct}%`;
+      areaMeter.className = 'meter-fill ' + (plan.extraSlots.length ? 'danger' : slotPct > 85 ? 'warn' : 'ok');
+
+      document.getElementById('kpiWeightVal').textContent = `${plan.totalWeight.toLocaleString()} kg`;
+      document.getElementById('kpiWeightSub').textContent = `${remKg >= 0 ? remKg.toLocaleString() + ' kg remaining' : Math.abs(remKg).toLocaleString() + ' kg over'} · max ${truck.maxKg.toLocaleString()}`;
+
+      document.getElementById('kpiAreaVal').textContent = `${plan.palletCount} / ${grid.totalCapacitySlots} pallets`;
+      document.getElementById('kpiAreaSub').textContent = `Tier 1: ${plan.floorPallets}/${grid.slots} · Tier 2: ${plan.tier2Pallets} · ${remSlots} free`;
+
+      document.getElementById('kpiVolumeVal').textContent = `${plan.totalLiters.toLocaleString()} L`;
+      document.getElementById('kpiVolumeSub').textContent = `${plan.loose.units} loose/ctn units`;
+      document.getElementById('volMeter').style.width = `${Math.min(100, plan.palletCount * 2.5)}%`;
+
+      const palletTotal = Object.values(state.palletQty).reduce((a, b) => a + (Number(b) || 0), 0);
+      const cartonTotal = Object.values(state.cartonQty).reduce((a, b) => a + (Number(b) || 0), 0);
+      document.getElementById('badgePallets').textContent = palletTotal;
+      document.getElementById('badgeLoose').textContent = plan.loose.units;
+      document.getElementById('badgeCarton').textContent = cartonTotal;
+      document.getElementById('remainingPayloadText').textContent =
+        remKg >= 0 ? `Remaining: ${remKg.toLocaleString()} kg` : `Overweight: ${Math.abs(remKg).toLocaleString()} kg`;
+
+      const balanceShift = Math.max(-12, Math.min(12, (plan.palletCount - grid.slots * 0.5) * 0.6));
+      const frontPct = Math.round(50 - balanceShift);
+      const rearPct = 100 - frontPct;
+      document.getElementById('frontShareText').textContent = `Front / Cab: ${frontPct}%`;
+      document.getElementById('rearShareText').textContent = `Rear / Axle: ${rearPct}%`;
+      const axleMeter = document.getElementById('axleMeter');
+      axleMeter.style.width = `${rearPct}%`;
+      const axleBadge = document.getElementById('axleBadge');
+      if (Math.abs(rearPct - 50) > 10) {
+        axleMeter.className = 'meter-fill warn';
+        axleBadge.className = 'pill warn';
+        axleBadge.textContent = 'Rear Heavy';
+      } else {
+        axleMeter.className = 'meter-fill ok';
+        axleBadge.className = 'pill ok';
+        axleBadge.textContent = 'Balanced';
+      }
+
+      const splitEl = document.getElementById('splitterText');
+      if (plan.fits && !plan.extraSlots.length) {
+        splitEl.textContent = `Current load fits within 1 ${truck.name} (${grid.maxTiers}-tier max ${grid.totalCapacitySlots} pallets).`;
+      } else {
+        const trucksNeeded = Math.max(2, Math.ceil(Math.max(plan.totalWeight / truck.maxKg, plan.palletCount / grid.totalCapacitySlots)));
+        splitEl.textContent = `Overflow detected: split across ~${trucksNeeded}× ${truck.name} trips.`;
+      }
+
+      const extraBanner = document.getElementById('extraBanner');
+      if (plan.extraSlots.length) {
+        extraBanner.classList.remove('hidden');
+        extraBanner.textContent = `Approved Extra Pallets (${plan.extraSlots.length}): loaded in red-dashed EXTRA overflow slots (${plan.extraSlots.map(s => s.id).join(', ')}).`;
+      } else {
+        extraBanner.classList.add('hidden');
+      }
+
+      document.getElementById('deckDimsBadge').textContent = `${truck.name} · ${(truck.lengthCm / 100).toFixed(2)}×${(truck.widthCm / 100).toFixed(2)}×${(truck.heightCm / 100).toFixed(2)}m · ${grid.maxTiers} Tier(s)`;
+      document.getElementById('slotFillLabel').textContent = `${plan.palletCount} / ${grid.totalCapacitySlots} total spots (${plan.extraSlots.length} extra)`;
+      document.getElementById('slotFillMeter').style.width = `${slotPct}%`;
+
+      const gridContainer = document.getElementById('slotGridContainer');
+      const tierContainer = document.getElementById('tierStackContainer');
+      gridContainer.style.gridTemplateColumns = `repeat(${Math.min(grid.cols, 6)}, minmax(0, 1fr))`;
+      gridContainer.innerHTML = '';
+      tierContainer.innerHTML = '';
+
+      for (let i = 0; i < grid.slots; i++) {
+        const t1 = plan.tier1Slots[i];
+        const t2 = plan.tier2Slots[i];
+        const zoneLabel = i < Math.ceil(grid.slots / 2) ? 'Front' : 'Rear';
+
+        const card = document.createElement('div');
+        card.className = 'slot-card' + (t1 ? ' filled' : '');
+        card.innerHTML = t1
+          ? `
+            <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
+              <span>T1 #${i + 1} · ${zoneLabel}</span>
+              <span class="px-1.5 py-0.5 rounded text-white" style="background:${t1.color}">${t1.id}</span>
+            </div>
+            <div class="my-1">
+              <div class="text-xs font-extrabold tabular-nums">${getPalletWeight(t1)} kg</div>
+              <div class="slot-meta">${t2 ? `T2: ${t2.id} (${t1.heightCm + t2.heightCm}/${truck.heightCm}cm)` : `${(t1.unitLiters * t1.perPallet).toLocaleString()} L · ${t1.heightCm}cm`}</div>
+            </div>
+            <div class="flex items-center justify-between pt-1 border-t border-[var(--border)]">
+              <span class="slot-meta">${t2 ? 'Double-stacked' : 'Floor spot'}</span>
+              <button type="button" class="slot-remove-btn" title="Remove one pallet">−1</button>
+            </div>
+          `
+          : `
+            <div class="flex items-center justify-between text-[11px] text-[var(--muted)] font-bold">
+              <span>#${i + 1}</span>
+              <span>${zoneLabel}</span>
+            </div>
+            <div class="text-xs font-semibold text-[var(--muted)] text-center my-auto">Available Spot</div>
+            <div class="slot-meta text-center">115×115 cm</div>
+          `;
+        if (t1) {
+          const inspectMsg = `Slot #${i + 1} (${zoneLabel}): T1 ${t1.name} (${t1.heightCm}cm)` +
+            (t2 ? ` + T2 ${t2.name} (${t2.heightCm}cm) = ${t1.heightCm + t2.heightCm}/${truck.heightCm}cm headroom` : ` · ${truck.heightCm - t1.heightCm}cm clearance above`);
+          card.addEventListener('mouseenter', () => { document.getElementById('inspectorText').textContent = inspectMsg; });
+          card.addEventListener('click', () => { document.getElementById('inspectorText').textContent = inspectMsg; });
+          card.querySelector('.slot-remove-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const removeId = t2 ? t2.id : t1.id;
+            trySetPalletQty(removeId, (state.palletQty[removeId] || 1) - 1);
+          });
+        }
+        gridContainer.appendChild(card);
+
+        if (t2) {
+          const t2Card = document.createElement('div');
+          t2Card.className = 'slot-card tier2-slot';
+          t2Card.innerHTML = `
+            <div class="flex items-center justify-between gap-1 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">
+              <span>T2 #${i + 1}</span>
+              <span class="px-1.5 py-0.5 rounded text-white" style="background:${t2.color}">${t2.id}</span>
+            </div>
+            <div class="my-1">
+              <div class="text-xs font-extrabold">${getPalletWeight(t2)} kg</div>
+              <div class="slot-meta">2nd floor on #${i + 1}</div>
+            </div>
+            <div class="flex items-center justify-end pt-1 border-t border-emerald-500/20">
+              <button type="button" class="slot-remove-btn">−1</button>
+            </div>
+          `;
+          t2Card.querySelector('.slot-remove-btn').addEventListener('click', () => {
+            trySetPalletQty(t2.id, (state.palletQty[t2.id] || 1) - 1);
+          });
+          gridContainer.appendChild(t2Card);
+        }
+
+        const col = document.createElement('div');
+        col.className = 'tier-col';
+        const boxes = [];
+        if (t1) boxes.push(`<div class="tier-box" style="background:${t1.color}">T1 #${i + 1} ${t1.id}<div class="text-[10px] opacity-90">${getPalletWeight(t1)} kg</div></div>`);
+        else boxes.push(`<div class="tier-box bg-slate-400/30 text-[var(--muted)]">T1 #${i + 1} Empty</div>`);
+        if (t2) boxes.push(`<div class="tier-box" style="background:#059669">T2 #${i + 1} ${t2.id}<div class="text-[10px] opacity-90">${getPalletWeight(t2)} kg</div></div>`);
+        col.innerHTML = boxes.join('');
+        tierContainer.appendChild(col);
+      }
+
+      plan.extraSlots.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'slot-card extra-slot';
+        card.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] font-extrabold text-red-600">
+            <span>EXTRA #${idx + 1}</span>
+            <span>${item.id}</span>
+          </div>
+          <div class="my-1.5">
+            <div class="text-xs font-extrabold">${getPalletWeight(item)} kg</div>
+            <div class="slot-meta">Overflow approved</div>
+          </div>
+          <div class="flex items-center justify-end pt-1 border-t border-red-500/20">
+            <button type="button" class="slot-remove-btn">−1</button>
+          </div>
+        `;
+        card.querySelector('.slot-remove-btn').addEventListener('click', () => {
+          trySetPalletQty(item.id, (state.palletQty[item.id] || 1) - 1);
+        });
+        gridContainer.appendChild(card);
+
+        const col = document.createElement('div');
+        col.className = 'tier-col';
+        col.innerHTML = `<div class="tier-box bg-red-600">EX #${idx + 1} ${item.id}<div class="text-[10px] opacity-90">${getPalletWeight(item)} kg</div></div>`;
+        tierContainer.appendChild(col);
+      });
+
+      const looseBay = document.getElementById('looseBayContainer');
+      const activeLoose = LOOSE_UNITS.filter(u => (state.looseQty[u.id] || 0) > 0);
+      const activeCartons = PRODUCTS.filter(p => (state.cartonQty[p.id] || 0) > 0);
+      if (activeLoose.length || activeCartons.length) {
+        looseBay.innerHTML = `
+          <div class="loose-bay">
+            <div class="loose-bay-head"><span>Loose &amp; Carton Bay</span><span>${plan.loose.units} units · ${plan.loose.liters}L · ${plan.loose.weight} kg</span></div>
+            <div class="loose-chips">
+              ${activeLoose.map(u => `<span class="loose-chip" style="background:${u.color}">${state.looseQty[u.id]}× ${u.name}</span>`).join('')}
+              ${activeCartons.map(p => `<span class="loose-chip" style="background:${p.color}">${state.cartonQty[p.id]}× ${p.id} Carton</span>`).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        looseBay.innerHTML = '';
+      }
+
+      const tbody = document.getElementById('summaryBody');
+      const rows = [];
+      for (const p of PRODUCTS) {
+        const q = state.palletQty[p.id] || 0;
+        if (!q) continue;
+        const vol = q * p.unitLiters * p.perPallet;
+        const wt = q * getPalletWeight(p);
+        rows.push(`<tr class="border-b border-[var(--border)]"><td class="py-2 pr-2 font-semibold">${p.name}</td><td class="py-2 pr-2 text-[var(--muted)]">Pallet</td><td class="py-2 pr-2">${q}</td><td class="py-2 pr-2">${vol.toLocaleString()} L</td><td class="py-2">${wt.toLocaleString()} kg</td></tr>`);
+      }
+      for (const u of LOOSE_UNITS) {
+        const q = state.looseQty[u.id] || 0;
+        if (!q) continue;
+        const vol = q * u.liters;
+        const wt = Math.round(vol * state.density);
+        rows.push(`<tr class="border-b border-[var(--border)]"><td class="py-2 pr-2 font-semibold">${u.name}</td><td class="py-2 pr-2 text-[var(--muted)]">Loose</td><td class="py-2 pr-2">${q}</td><td class="py-2 pr-2">${vol.toLocaleString()} L</td><td class="py-2">${wt.toLocaleString()} kg</td></tr>`);
+      }
+      for (const p of PRODUCTS) {
+        const q = state.cartonQty[p.id] || 0;
+        if (!q) continue;
+        const perCtn = PACKAGING_SPECS[p.id].cartonUnits;
+        const vol = q * perCtn * p.unitLiters;
+        const wt = Math.round(vol * state.density);
+        rows.push(`<tr class="border-b border-[var(--border)]"><td class="py-2 pr-2 font-semibold">${p.id} Carton (${perCtn}×${p.unitLiters}L)</td><td class="py-2 pr-2 text-[var(--muted)]">Carton</td><td class="py-2 pr-2">${q}</td><td class="py-2 pr-2">${vol.toLocaleString()} L</td><td class="py-2">${wt.toLocaleString()} kg</td></tr>`);
+      }
+      tbody.innerHTML = rows.length
+        ? rows.join('')
+        : `<tr><td colspan="5" class="py-5 text-center text-[var(--muted)]">Deck is empty — use the <strong>Pallets</strong>, <strong>Loose</strong>, or <strong>Cartons</strong> tabs on the left to build a load.</td></tr>`;
+
+      renderControls();
+    }
+
+    function setCargoTab(tab) {
+      state.cargoTab = tab;
+      document.getElementById('panelPallets').classList.toggle('hidden', tab !== 'pallets');
+      document.getElementById('panelLoose').classList.toggle('hidden', tab !== 'loose');
+      document.getElementById('panelCarton').classList.toggle('hidden', tab !== 'carton');
+      document.getElementById('tabPalletsBtn').classList.toggle('active', tab === 'pallets');
+      document.getElementById('tabLooseBtn').classList.toggle('active', tab === 'loose');
+      document.getElementById('tabCartonBtn').classList.toggle('active', tab === 'carton');
+    }
+
+    document.getElementById('tabPalletsBtn').addEventListener('click', () => setCargoTab('pallets'));
+    document.getElementById('tabLooseBtn').addEventListener('click', () => setCargoTab('loose'));
+    document.getElementById('tabCartonBtn').addEventListener('click', () => setCargoTab('carton'));
+    document.getElementById('langSelect').addEventListener('change', e => { state.lang = e.target.value; renderAll(); });
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      state.dark = !state.dark;
+      document.documentElement.classList.toggle('dark', state.dark);
+      document.getElementById('themeBtn').textContent = state.dark ? 'Light Mode' : 'Dark Mode';
+    });
+    document.getElementById('stackToggle').addEventListener('change', e => { state.allowDoubleStack = e.target.checked; renderAll(); });
+    document.getElementById('tareToggle').addEventListener('change', e => { state.includeTare = e.target.checked; renderAll(); });
+    document.getElementById('densitySelect').addEventListener('change', e => { state.density = Number(e.target.value) || 0.87; renderAll(); });
+    document.getElementById('viewGridBtn').addEventListener('click', () => {
+      state.viewMode = 'grid';
+      document.getElementById('slotGridContainer').classList.remove('hidden');
+      document.getElementById('tierStackContainer').classList.add('hidden');
+      document.getElementById('viewGridBtn').classList.add('primary');
+      document.getElementById('viewTierBtn').classList.remove('primary');
+    });
+    document.getElementById('viewTierBtn').addEventListener('click', () => {
+      state.viewMode = 'tier';
+      document.getElementById('slotGridContainer').classList.add('hidden');
+      document.getElementById('tierStackContainer').classList.remove('hidden');
+      document.getElementById('viewTierBtn').classList.add('primary');
+      document.getElementById('viewGridBtn').classList.remove('primary');
+    });
+    document.getElementById('savePresetBtn').addEventListener('click', () => {
+      const name = document.getElementById('presetNameInput').value.trim() || `Load ${state.presets.length + 1}`;
+      state.presets.push({ name, truckId: state.truckId, palletQty: { ...state.palletQty }, looseQty: { ...state.looseQty }, cartonQty: { ...state.cartonQty } });
+      localStorage.setItem('baranGridPresets', JSON.stringify(state.presets));
+      document.getElementById('presetNameInput').value = '';
+      renderAll();
+    });
+    document.getElementById('clearAllBtn').addEventListener('click', () => {
+      for (const k of Object.keys(state.palletQty)) state.palletQty[k] = 0;
+      for (const k of Object.keys(state.looseQty)) state.looseQty[k] = 0;
+      for (const k of Object.keys(state.cartonQty)) state.cartonQty[k] = 0;
+      renderAll();
+    });
+    document.getElementById('exportPdfBtn').addEventListener('click', () => window.print());
+    document.getElementById('limitModalCancel').addEventListener('click', hideWarning);
+    document.getElementById('limitModalApprove').addEventListener('click', () => {
+      const o = state.pendingOverride;
+      if (!o) return;
+      if (o.kind === 'pallet') state.palletQty[o.id] = o.qty;
+      if (o.kind === 'loose') state.looseQty[o.id] = o.qty;
+      if (o.kind === 'carton') state.cartonQty[o.id] = o.qty;
+      hideWarning();
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
